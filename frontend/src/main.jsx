@@ -33,6 +33,7 @@ function App() {
   const [people, setPeople] = useState([]);
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
   const [toast, setToast] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -144,7 +145,7 @@ function App() {
       notify('Welcome to your neighbourhood!');
     } catch (e) {
       notify(e.response?.data?.message || 'Authentication failed.');
-    } finally {
+        } finally {
       setAuthLoading(false);
     }
   }
@@ -184,7 +185,7 @@ function App() {
     try {
       await api.patch(`/requests/${id}/respond`, { action });
       await fetchData();
-      notify(action === 'accept' ? 'Request accepted.' : 'Request declined.');
+      notify(action === 'accept' ? 'Request accepted.' : 'Request hidden for you. Others can still help.');
     } catch (e) {
       notify(e.response?.data?.message || 'Action failed.');
     }
@@ -247,11 +248,13 @@ function App() {
 
   const myId = String(session?.user?.id);
   const myRequests = requests.filter((r) => idOf(r.requester) === myId);
+  const helpingRequests = requests.filter((r) => idOf(r.helper) === myId);
   const openRequests = requests.filter(
     (r) => r.status === 'Pending' && r.area === session?.user?.area && idOf(r.requester) !== myId
   );
   const filteredPeople = people.filter((p) =>
     `${p.name} ${p.profession} ${(p.skills || []).join(' ')}`.toLowerCase().includes(search.toLowerCase())
+    && (!category || (p.skills || []).some((s) => s.toLowerCase() === category.toLowerCase()))
   );
   const professionOptions = [...new Set(people.map((p) => p.profession).filter(Boolean))].filter(
     (p) => !skillsList.includes(p)
@@ -533,7 +536,10 @@ function App() {
                     placeholder="Search profession or skill..."
                   />
                 </div>
-                <button className="outline-btn"><Filter size={16} /> My neighbourhood</button>
+                <select className="outline-btn" value={category} onChange={(e) => setCategory(e.target.value)}>
+                <option value="">All categories</option>
+                {skillsList.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
               </div>
               <div className="expert-grid">
                 {filteredPeople.map((p, i) => (
@@ -586,16 +592,26 @@ function App() {
           )}
 
           {view === 'incoming' && (
+          <>
             <div className="request-list">
               {openRequests.map((r) => <RequestRow key={r._id} r={r} {...rowProps} detailed />)}
-              {openRequests.length === 0 && (
-                <EmptyState
-                  icon={HandHeart}
-                  title="You're all caught up"
-                  text="New help requests in your area will appear here."
-                />
+                {openRequests.length === 0 && (
+                  <EmptyState
+                    icon={HandHeart}
+                    title="You're all caught up"
+                    text="New help requests in your area will appear here."
+                  />
+                )}
+              </div>
+              {helpingRequests.length > 0 && (
+                <>
+                  <h3>I'm helping</h3>
+                  <div className="request-list">
+                    {helpingRequests.map((r) => <RequestRow key={r._id} r={r} {...rowProps} detailed />)}
+                  </div>
+                </>
               )}
-            </div>
+            </>
           )}
 
           {view === 'profile' && (
@@ -636,6 +652,10 @@ function App() {
                   </select>
                 </label>
                 <button className="primary-btn" type="submit">Save profile</button>
+                <label style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <input type="checkbox" style={{ width: 'auto' }} checked={!!profileForm.shareContact} onChange={(e) => setProfileForm({ ...profileForm, shareContact: e.target.checked })} />
+                Share my email after a request is accepted
+                </label>
               </form>
 
             </section>
@@ -949,7 +969,9 @@ function ExpertCard({ person, onRequest }) {
         {(person.skills || []).slice(0, 3).map((s) => <span key={s}>{s}</span>)}
       </div>
       <div className="expert-foot">
-        <span><Users size={14} /> Local member</span>
+      <span>
+        <Star size={14} /> {person.ratingCount ? `${person.rating.toFixed(1)} (${person.ratingCount})` : 'No ratings yet'}
+      </span>
         <button className="outline-btn small" onClick={onRequest}>
           Request help <ArrowUpRight size={14} />
         </button>
@@ -999,7 +1021,13 @@ function RequestRow({ r, currentUser, onRespond, onStatus, notify, detailed = fa
           <span><Clock size={13} />{new Date(r.createdAt).toLocaleDateString()}</span>
           {r.requester && <span><UserRound size={13} />{own ? 'You' : r.requester.name}</span>}
         </div>
-        {r.helper && <div className="helper-line">Helper: <b>{helper ? 'You' : r.helper.name}</b></div>}
+        {r.responseAt && (
+          <div className="helper-line">
+            Response time: <b>{Math.max(1, Math.round((new Date(r.responseAt) - new Date(r.createdAt)) / 60000))} min</b>
+          </div>
+        )}
+        {own && r.helper?.email && <div className="helper-line">Helper email: <b>{r.helper.email}</b></div>}
+        {helper && r.requester?.email && <div className="helper-line">Requester email: <b>{r.requester.email}</b></div>}
       </div>
       <div className="request-actions">
         {canRespond && (

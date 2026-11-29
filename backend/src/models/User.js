@@ -11,6 +11,7 @@ const userSchema = new mongoose.Schema({
   bio: {type:String, default:'', maxlength:500},
   availability: {type:String, enum:['Available','Busy','Unavailable'], default:'Available'},
   contactPreference: {type:String, enum:['In-app','Email'], default:'In-app'},
+    shareContact: {type:Boolean, default:false},
   verified: {type:Boolean, default:false},
   isBlocked: {type:Boolean, default:false}
 }, {timestamps:true});

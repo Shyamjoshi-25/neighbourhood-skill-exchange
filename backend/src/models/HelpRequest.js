@@ -9,6 +9,7 @@ const helpRequestSchema = new mongoose.Schema({
   helper: {type:mongoose.Schema.Types.ObjectId, ref:'User', default:null},
   status: {type:String, enum:['Pending','Accepted','Declined','Completed','Cancelled'], default:'Pending'},
   responseAt: {type:Date, default:null},
+  declinedBy: [{type:mongoose.Schema.Types.ObjectId, ref:'User'}],
   completedAt: {type:Date, default:null},
 }, {timestamps:true});
 helpRequestSchema.index({area:1,skillRequired:1,status:1});

@@ -22,6 +22,7 @@ const safeUser = (u) => ({
   availability: u.availability,
   verified: u.verified,
   contactPreference: u.contactPreference,
+  shareContact: u.shareContact,
 });
 
 const tokenFor = (u) =>
@@ -95,7 +96,7 @@ router.get('/me', protect, (req, res) => res.json({ user: safeUser(req.user) }))
 
 router.put('/me', protect, async (req, res) => {
   try {
-    const allowed = ['name', 'area', 'city', 'profession', 'skills', 'bio', 'availability', 'contactPreference'];
+    const allowed = ['name', 'area', 'city', 'profession', 'skills', 'bio', 'availability', 'contactPreference','shareContact'];
     if (req.body.skills !== undefined && !Array.isArray(req.body.skills))
       return res.status(400).json({ message: 'Skills must be a list.' });
 
